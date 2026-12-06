@@ -7,6 +7,7 @@
     <meta name="description" content="Погода зараз і прогноз на сім днів для міст світу.">
     <title>Погода поруч — прогноз для міст світу</title>
     <link rel="stylesheet" href="styles.css">
+    <script src="city-search.js" defer></script>
     <script src="app.js" defer></script>
   </head>
   <body>
@@ -39,7 +40,7 @@
             <label class="visually-hidden" for="city-query" data-i18n="searchLabel">Назва міста українською або англійською</label>
             <span class="search-icon" aria-hidden="true">⌕</span>
             <input id="city-query" name="city" type="search" autocomplete="off" placeholder="Наприклад, Київ або London" data-i18n-placeholder="searchPlaceholder" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-results">
-            <button id="search-button" class="button button-primary" type="submit" data-i18n="searchButton">Знайти місто</button>
+            <button id="show-weather-button" class="button button-primary" type="submit" data-i18n="showForecast" disabled>Показати погоду</button>
           </form>
           <ul id="search-results" class="result-list" role="listbox" aria-label="Результати пошуку" data-i18n-aria="searchResults" hidden></ul>
           </div>
@@ -72,8 +73,9 @@
       </main>
 
       <footer class="footer">
-        <span data-i18n="footerUnits">Навчальний проєкт · Температура в °C · Вітер у км/год</span>
+        <span data-i18n="footerUnits">Температура в °C · Вітер у км/год</span>
         <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" data-i18n="attribution">Дані погоди: Open-Meteo</a>
+        <a href="https://www.geonames.org/" target="_blank" rel="noreferrer" data-i18n="cityAttribution">Назви міст: GeoNames (CC BY 4.0)</a>
       </footer>
     </div>
   </body>

@@ -1,4 +1,5 @@
-const GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search";
+const CITY_INDEX_URL = "./data/cities-en-uk.json";
+const CITY_INDEX_FIELDS = ["id", "latitude", "longitude", "country_code", "admin1", "timezone", "en", "uk"];
 const FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
 const STORAGE_KEY = "pogoda-poruch-favorites";
 const currentFields = "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m";
@@ -11,11 +12,12 @@ const text = {
     introEyebrow: "ПОГОДА СВІТУ", pageTitle: "Дізнайтеся, що за вікном",
     introCopy: "Знайдіть місто й перегляньте погоду зараз та на найближчі сім днів.",
     searchLabel: "Назва міста українською або англійською", searchPlaceholder: "Наприклад, Київ або London",
-    searchButton: "Знайти місто", searchResults: "Результати пошуку", searchMin: "Введіть щонайменше дві літери назви міста.",
+    showForecast: "Показати погоду", searchResults: "Результати пошуку", searchMin: "Введіть назву міста.",
+    citySelected: "Обрано: {city}, {place}. Натисніть «Показати погоду».",
     searching: "Шукаю міста…", found: "Знайдено варіантів: {count}. Оберіть своє місто.",
-    notFound: "Місто не знайдено. Перевірте точне написання або спробуйте назву англійською.",
+    notFound: "Не знайшла такої англійської чи української назви. Перевірте написання або спробуйте назву більшого міста поруч.",
     offlineSearch: "Немає з’єднання з інтернетом. Перевірте мережу й повторіть пошук.",
-    searchError: "Не вдалося виконати пошук. Спробуйте ще раз трохи пізніше.",
+    searchError: "Не вдалося завантажити довідник міст. Перевірте з’єднання й перезавантажте сторінку.",
     unknownCountry: "Країну не вказано", unknownRegion: "Регіон не вказано",
     favoritesEyebrow: "ВАШІ МІСЦЯ", favoritesTitle: "Обрані міста",
     favoritesEmpty: "Додайте місто, щоб швидко повернутися до його прогнозу.", savedCities: "Збережені міста",
@@ -27,14 +29,15 @@ const text = {
     showWeather: "Показати погоду: {city}, {place}", removeCity: "Видалити {city} з обраних міст",
     removed: "{city} видалено з обраних міст.", added: "{city} додано до обраних міст.",
     loading: "Завантажую прогноз для {city}…", forecastErrorTitle: "{city}: прогноз недоступний",
-    offlineForecast: "Немає з’єднання з інтернетом. Перевірте мережу й натисніть місто ще раз.",
-    forecastError: "Сервіс погоди не відповів. Спробуйте оновити прогноз трохи пізніше.",
+    forecastDisplayError: "Отриманий прогноз не вдалося показати. Перезавантажте сторінку й спробуйте ще раз.",
+    offlineForecast: "Немає з’єднання з інтернетом. Перевірте мережу й натисніть «Показати погоду» ще раз.",
+    forecastError: "Не вдалося завантажити прогноз. Перевірте з’єднання й натисніть «Показати погоду» ще раз.",
     cityTime: "Місцевий час міста: {time}", deviceTime: "Ваш час на пристрої: {time}",
     saveCity: "+ Додати в обране", savedCity: "✓ В обраному", forecastHeading: "Прогноз на 7 днів",
     currentDetails: "Відчувається як {feels}. Вологість {humidity}%. Вітер {wind} км/год.",
     dayLabel: "{weekday}, {date}: {description}; максимум {max}, мінімум {min}; дощ {rain}%.",
-    rain: "Дощ", unknownWeather: "Стан погоди не визначено", footerUnits: "Навчальний проєкт · Температура в {unit} · Вітер у км/год",
-    attribution: "Дані погоди: Open-Meteo"
+    rain: "Дощ", unknownWeather: "Стан погоди не визначено", footerUnits: "Температура в {unit} · Вітер у км/год",
+    attribution: "Дані погоди: Open-Meteo", cityAttribution: "Назви міст: GeoNames (CC BY 4.0)"
   },
   en: {
     documentTitle: "Weather Nearby — city forecasts", brand: "Weather Nearby", homeLabel: "Weather Nearby — back to top",
@@ -42,11 +45,12 @@ const text = {
     introEyebrow: "WEATHER AROUND THE WORLD", pageTitle: "See what the weather is like",
     introCopy: "Find a city to see the weather now and for the next seven days.",
     searchLabel: "City name in Ukrainian or English", searchPlaceholder: "For example, Kyiv or London",
-    searchButton: "Find a city", searchResults: "Search results", searchMin: "Enter at least two letters of a city name.",
+    showForecast: "Show weather", searchResults: "Search results", searchMin: "Enter a city name.",
+    citySelected: "Selected: {city}, {place}. Press “Show weather”.",
     searching: "Searching for cities…", found: "Found {count} places. Choose your city.",
-    notFound: "No city found. Check the spelling or try the name in Ukrainian.",
+    notFound: "No English or Ukrainian name was found. Check the spelling or try a nearby larger city.",
     offlineSearch: "There is no internet connection. Check your connection and search again.",
-    searchError: "Search failed. Please try again in a little while.",
+    searchError: "Could not load the city list. Check your connection and reload the page.",
     unknownCountry: "Country not provided", unknownRegion: "Region not provided",
     favoritesEyebrow: "YOUR PLACES", favoritesTitle: "Favorite cities",
     favoritesEmpty: "Add a city to quickly return to its forecast.", savedCities: "Saved cities",
@@ -58,14 +62,15 @@ const text = {
     showWeather: "Show weather for {city}, {place}", removeCity: "Remove {city} from favorite cities",
     removed: "{city} was removed from favorites.", added: "{city} was added to favorites.",
     loading: "Loading the forecast for {city}…", forecastErrorTitle: "{city}: forecast unavailable",
-    offlineForecast: "There is no internet connection. Check your connection and select the city again.",
-    forecastError: "The weather service did not respond. Try refreshing the forecast later.",
+    forecastDisplayError: "The forecast loaded but could not be displayed. Reload the page and try again.",
+    offlineForecast: "There is no internet connection. Check your connection and press “Show weather” again.",
+    forecastError: "Could not load the forecast. Check your connection and press “Show weather” again.",
     cityTime: "City local time: {time}", deviceTime: "Your device time: {time}",
     saveCity: "+ Add to favorites", savedCity: "✓ Saved", forecastHeading: "7-day forecast",
     currentDetails: "Feels like {feels}. Humidity {humidity}%. Wind {wind} km/h.",
     dayLabel: "{weekday}, {date}: {description}; high {max}, low {min}; rain {rain}%.",
-    rain: "Rain", unknownWeather: "Weather condition unavailable", footerUnits: "Learning project · Temperature in {unit} · Wind in km/h",
-    attribution: "Weather data: Open-Meteo"
+    rain: "Rain", unknownWeather: "Weather condition unavailable", footerUnits: "Temperature in {unit} · Wind in km/h",
+    attribution: "Weather data: Open-Meteo", cityAttribution: "City names: GeoNames (CC BY 4.0)"
   }
 };
 
@@ -80,7 +85,8 @@ const weatherCodes = new Map([
 
 const form = document.querySelector("#search-form");
 const queryInput = document.querySelector("#city-query");
-const searchButton = document.querySelector("#search-button");
+const showWeatherButton = document.querySelector("#show-weather-button");
+const searchArea = document.querySelector(".search-area");
 const searchStatus = document.querySelector("#search-status");
 const resultsList = document.querySelector("#search-results");
 const favoritesList = document.querySelector("#favorites-list");
@@ -93,6 +99,7 @@ let language = "uk";
 let temperatureUnit = "C";
 let storageReadable = true;
 let selectedCity = null;
+let pendingCity = null;
 let currentWeather = null;
 let loadingMessage = null;
 let loadingCity = null;
@@ -103,6 +110,8 @@ let resultCities = [];
 let activeResult = -1;
 let lastSearchQuery = "";
 let searchRequest = 0;
+let searchTimer;
+let cityIndexPromise;
 let favorites = readFavorites();
 
 function t(key, values = {}) {
@@ -132,7 +141,10 @@ function readFavorites() {
 }
 
 function isCity(city) {
-  return city && Number.isFinite(Number(city.id)) && typeof city.name === "string" &&
+  const validId = city && ((typeof city.id === "number" && Number.isFinite(city.id)) ||
+    (typeof city.id === "string" && (/^\d+$/.test(city.id) || /^geonames:\d+$/.test(city.id))));
+  const hasName = city && (typeof city.name === "string" || city.names?.en?.length || city.names?.uk?.length);
+  return validId && hasName &&
     Number.isFinite(city.latitude) && Number.isFinite(city.longitude) && typeof city.timezone === "string";
 }
 
@@ -159,16 +171,42 @@ function appendText(parent, tag, className, value) {
   return element;
 }
 
-function placeLabel(city) {
-  return [city.admin1, city.country].filter(Boolean).join(", ");
+function cityName(city) {
+  return city.names?.[language]?.[0] || city.names?.en?.[0] || city.names?.uk?.[0] || city.name;
 }
 
-function normalizeCity(result) {
-  return {
-    id: Number(result.id), name: result.name, country: result.country || "",
-    admin1: result.admin1 || "", country_code: result.country_code || "",
-    latitude: Number(result.latitude), longitude: Number(result.longitude), timezone: result.timezone || "UTC"
-  };
+function placeLabel(city) {
+  let country = city.country || "";
+  if (!country && city.country_code) {
+    try { country = new Intl.DisplayNames([language], { type: "region" }).of(city.country_code) || city.country_code; }
+    catch { country = city.country_code; }
+  }
+  return [city.admin1, country].filter(Boolean).join(", ");
+}
+
+async function getCitySearchEntries() {
+  if (!cityIndexPromise) {
+    cityIndexPromise = fetch(CITY_INDEX_URL).then(async (response) => {
+      if (!response.ok) throw new Error("City index request failed");
+      const index = await response.json();
+      if (JSON.stringify(index.fields) !== JSON.stringify(CITY_INDEX_FIELDS) || !Array.isArray(index.cities)) {
+        throw new Error("City index is invalid");
+      }
+      return index.cities.map((row) => {
+        const [id, latitude, longitude, country_code, admin1, timezone, en, uk] = row;
+        const city = { id, latitude, longitude, country_code, admin1, timezone, names: { en, uk } };
+        if (!isCity(city) || !Array.isArray(en) || !Array.isArray(uk)) throw new Error("City index row is invalid");
+        return {
+          city,
+          names: [...en, ...uk].map(normalizeCitySearchText)
+        };
+      });
+    }).catch((error) => {
+      cityIndexPromise = null;
+      throw error;
+    });
+  }
+  return cityIndexPromise;
 }
 
 function closeResults() {
@@ -198,8 +236,8 @@ function renderResults(cities) {
     item.className = "result-option";
     item.setAttribute("role", "option");
     item.setAttribute("aria-selected", "false");
-    item.addEventListener("click", () => selectCity(city));
-    appendText(item, "span", "result-name", city.name);
+    item.addEventListener("click", () => chooseCity(city));
+    appendText(item, "span", "result-name", cityName(city));
     appendText(item, "span", "result-place", placeLabel(city) || t("unknownRegion"));
     resultsList.append(item);
   });
@@ -208,41 +246,54 @@ function renderResults(cities) {
 }
 
 async function searchCities(query) {
+  clearTimeout(searchTimer);
   const request = ++searchRequest;
-  lastSearchQuery = query;
+  lastSearchQuery = query.trim();
   closeResults();
-  if (query.length < 2) {
-    searchButton.disabled = false;
+  if (!lastSearchQuery) {
     showSearchMessage("searchMin", {}, true);
-    queryInput.focus();
     return;
   }
 
-  searchButton.disabled = true;
   showSearchMessage("searching");
   try {
-    const url = new URL(GEOCODING_URL);
-    url.search = new URLSearchParams({ name: query, count: "10", language, format: "json" });
-    const response = await fetch(url);
-    if (!response.ok) throw new Error("Search request failed");
-    const data = await response.json();
+    const entries = await getCitySearchEntries();
     if (request !== searchRequest) return;
-    const cities = (data.results || []).map(normalizeCity).filter(isCity);
+    const cities = findCityMatches(entries, lastSearchQuery);
     renderResults(cities);
     showSearchMessage(cities.length ? "found" : "notFound", { count: cities.length });
   } catch {
     if (request === searchRequest) showSearchMessage(navigator.onLine === false ? "offlineSearch" : "searchError", {}, true);
-  } finally {
-    if (request === searchRequest) searchButton.disabled = false;
   }
 }
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
-  searchCities(queryInput.value.trim());
+  if (pendingCity) selectCity(pendingCity);
+});
+
+queryInput.addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  searchRequest++;
+  pendingCity = null;
+  showWeatherButton.disabled = true;
+  const query = queryInput.value.trim();
+  if (!query) {
+    closeResults();
+    showSearchMessage("");
+    return;
+  }
+  closeResults();
+  showSearchMessage("");
+  searchTimer = setTimeout(() => searchCities(query), 180);
 });
 
 queryInput.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    closeResults();
+    showSearchMessage("");
+    return;
+  }
   if (!resultCities.length) return;
   if (event.key === "ArrowDown") {
     event.preventDefault();
@@ -252,12 +303,26 @@ queryInput.addEventListener("keydown", (event) => {
     setActiveResult(activeResult < 0 ? resultCities.length - 1 : activeResult - 1);
   } else if (event.key === "Enter" && activeResult >= 0) {
     event.preventDefault();
-    selectCity(resultCities[activeResult]);
-  } else if (event.key === "Escape") {
-    closeResults();
-    showSearchMessage("");
+    chooseCity(resultCities[activeResult]);
   }
 });
+
+document.addEventListener("pointerdown", (event) => {
+  if (!searchArea.contains(event.target)) {
+    clearTimeout(searchTimer);
+    searchRequest++;
+    closeResults();
+    if (searchStatus.textContent === t("searching")) showSearchMessage("");
+  }
+});
+
+function chooseCity(city) {
+  pendingCity = city;
+  queryInput.value = cityName(city);
+  showWeatherButton.disabled = false;
+  closeResults();
+  showSearchMessage("citySelected", { city: cityName(city), place: placeLabel(city) || t("unknownRegion") });
+}
 
 function renderFavorites() {
   favoritesList.replaceChildren();
@@ -270,15 +335,15 @@ function renderFavorites() {
     open.type = "button";
     open.className = "favorite-open";
     open.setAttribute("aria-current", selectedCity?.id === city.id ? "true" : "false");
-    open.setAttribute("aria-label", t("showWeather", { city: city.name, place: placeLabel(city) }));
-    appendText(open, "strong", "", city.name);
+    open.setAttribute("aria-label", t("showWeather", { city: cityName(city), place: placeLabel(city) }));
+    appendText(open, "strong", "", cityName(city));
     appendText(open, "span", "", placeLabel(city));
     open.addEventListener("click", () => selectCity(city));
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "remove-button";
     remove.textContent = "×";
-    remove.setAttribute("aria-label", t("removeCity", { city: city.name }));
+    remove.setAttribute("aria-label", t("removeCity", { city: cityName(city) }));
     remove.addEventListener("click", () => removeFavorite(city));
     item.append(open, remove);
     favoritesList.append(item);
@@ -291,7 +356,7 @@ function removeFavorite(city) {
   if (!saveFavorites()) favorites = previous;
   else {
     if (currentWeather?.city.id === city.id) renderWeather(currentWeather.city, currentWeather.data);
-    showSearchMessage("removed", { city: city.name });
+    showSearchMessage("removed", { city: cityName(city) });
   }
 }
 
@@ -305,9 +370,10 @@ async function selectCity(city) {
   weatherContent.hidden = false;
   weatherContent.replaceChildren();
   loadingCity = city;
-  const loading = appendText(weatherContent, "p", "muted", t("loading", { city: city.name }));
+  const loading = appendText(weatherContent, "p", "muted", t("loading", { city: cityName(city) }));
   loadingMessage = loading;
 
+  let data;
   try {
     const url = new URL(FORECAST_URL);
     url.search = new URLSearchParams({
@@ -317,16 +383,12 @@ async function selectCity(city) {
     });
     const response = await fetch(url);
     if (!response.ok) throw new Error("Forecast request failed");
-    const data = await response.json();
-    if (!data.current || !data.daily?.time?.length) throw new Error("Incomplete forecast");
-    if (selectedCity?.id !== city.id) return;
-    currentWeather = { city, data };
-    renderWeather(city, data);
+    data = await response.json();
+    if (!data.current || data.daily?.time?.length !== 7) throw new Error("Incomplete forecast");
   } catch {
     if (selectedCity?.id !== city.id) return;
-    weatherContent.replaceChildren();
-    appendText(weatherContent, "h2", "", t("forecastErrorTitle", { city: city.name }));
-    appendText(weatherContent, "p", "weather-error", t(navigator.onLine === false ? "offlineForecast" : "forecastError"));
+    showForecastError(city, navigator.onLine === false ? "offlineForecast" : "forecastError");
+    return;
   } finally {
     loading.remove();
     if (loadingMessage === loading) {
@@ -334,6 +396,20 @@ async function selectCity(city) {
       loadingCity = null;
     }
   }
+  if (selectedCity?.id !== city.id) return;
+  currentWeather = { city, data };
+  try {
+    renderWeather(city, data);
+  } catch {
+    currentWeather = null;
+    showForecastError(city, "forecastDisplayError");
+  }
+}
+
+function showForecastError(city, key) {
+  weatherContent.replaceChildren();
+  appendText(weatherContent, "h2", "", t("forecastErrorTitle", { city: cityName(city) }));
+  appendText(weatherContent, "p", "weather-error", t(key));
 }
 
 function weatherInfo(code) {
@@ -347,11 +423,12 @@ function formatTemperature(celsius) {
 }
 
 function renderWeather(city, data) {
+  const locale = language === "uk" ? "uk-UA" : "en-GB";
   weatherContent.replaceChildren();
   const header = document.createElement("div");
   header.className = "weather-header";
   const titleBlock = document.createElement("div");
-  appendText(titleBlock, "h2", "", city.name);
+  appendText(titleBlock, "h2", "", cityName(city));
   appendText(titleBlock, "p", "weather-location", placeLabel(city));
   const cityClock = appendText(titleBlock, "p", "updated-at city-time", "");
   const deviceClock = appendText(titleBlock, "p", "device-time", "");
@@ -434,14 +511,13 @@ function addFavorite(city, button) {
   favorites = [...favorites, city];
   if (!saveFavorites()) favorites = previous;
   else {
-    showSearchMessage("added", { city: city.name });
+    showSearchMessage("added", { city: cityName(city) });
     button.textContent = t("savedCity");
     button.disabled = true;
   }
 }
 
 function applyLanguage() {
-  const locale = language === "uk" ? "uk-UA" : "en";
   document.documentElement.lang = language;
   document.title = t("documentTitle");
   document.querySelectorAll("[data-i18n]").forEach((element) => {
@@ -460,14 +536,18 @@ function applyLanguage() {
   document.querySelectorAll("[data-unit]").forEach((button) => {
     button.setAttribute("aria-pressed", String(button.dataset.unit === temperatureUnit));
   });
+  if (pendingCity) {
+    queryInput.value = cityName(pendingCity);
+    searchMessageValues = { city: cityName(pendingCity), place: placeLabel(pendingCity) || t("unknownRegion") };
+  }
   if (searchMessageKey) {
     searchStatus.textContent = t(searchMessageKey, searchMessageValues);
     searchStatus.classList.toggle("error", searchMessageError);
   }
-  if (loadingMessage && loadingCity) loadingMessage.textContent = t("loading", { city: loadingCity.name });
+  if (loadingMessage && loadingCity) loadingMessage.textContent = t("loading", { city: cityName(loadingCity) });
   renderFavorites();
   if (currentWeather) renderWeather(currentWeather.city, currentWeather.data);
-  if (lastSearchQuery.length >= 2 && (searchButton.disabled || resultCities.length)) searchCities(lastSearchQuery);
+  if (!pendingCity && !resultsList.hidden) searchCities(queryInput.value.trim());
 }
 
 document.querySelectorAll("[data-language]").forEach((button) => {

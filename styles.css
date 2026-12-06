@@ -104,7 +104,7 @@ h2 { margin-bottom: 0; font-size: 18px; letter-spacing: -.025em; }
 .current-temp { font: 800 43px system-ui, sans-serif; line-height: 1; letter-spacing: -.06em; }
 .current-description { margin-top: 7px; color: var(--muted); font-size: 13px; }
 .current-details { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 0 auto; color: #64746a; font-size: 12px; }
-.forecast-heading { margin: 0 0 12px; font-size: 13px; }
+.forecast-heading { margin: 4px 0 14px; font-size: 17px; }
 .forecast-list { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px; }
 .day-card { min-width: 0; display: grid; justify-items: center; gap: 8px; padding: 12px 4px; border-radius: 12px; background: #f5f8f4; text-align: center; }
 .day-name { color: #66756c; font-size: 10px; }

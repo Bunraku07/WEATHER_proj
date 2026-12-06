@@ -1,5 +1,6 @@
 .aws/
 .codex/
 .agents/
+__pycache__/
 .env
 .env.*
