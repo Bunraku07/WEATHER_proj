@@ -32,7 +32,7 @@ const renderWeather = vm.runInNewContext(`${app.slice(start, end)}\nrenderWeathe
     parent.append(child);
     return child;
   },
-  t: (key) => key,
+  t: (key, values) => key === "currentDetails" ? values.feels : key,
   weatherInfo: () => ({ description: "Ясно", icon: "☀️" }),
   formatTemperature: (value) => `${Math.round(state.temperatureUnit === "C" ? value : value * 9 / 5 + 32)}°${state.temperatureUnit}`,
   updateDisplayedTimes() {}
@@ -56,11 +56,26 @@ const find = (node, className) => [node, ...node.children.flatMap((child) => fin
   .filter((child) => child.className === className);
 assert.equal(find(weatherContent, "forecast-list")[0].children.length, 7);
 assert.equal(find(weatherContent, "current-temp")[0].textContent, "10°C");
+assert.equal(find(weatherContent, "current-details")[0].textContent, "9°C");
 state.temperatureUnit = "F";
 renderWeather(city, data);
 assert.equal(find(weatherContent, "forecast-list")[0].children.length, 7);
 assert.equal(find(weatherContent, "current-temp")[0].textContent, "50°F");
+assert.equal(find(weatherContent, "current-details")[0].textContent, "48°F");
 assert.equal(find(weatherContent, "day-temps")[0].children[0].textContent, "54°F");
+assert.equal(find(weatherContent, "day-temps")[0].children[1].textContent, "39°F");
+const dstData = {
+  ...data,
+  timezone: "Europe/Warsaw",
+  daily: {
+    ...data.daily,
+    time: [Date.UTC(2026, 2, 28, 23) / 1000, Date.UTC(2026, 2, 29, 22) / 1000,
+      ...Array.from({ length: 5 }, (_, day) => Date.UTC(2026, 2, day + 30, 22) / 1000)]
+  }
+};
+renderWeather({ ...city, timezone: "Europe/Warsaw" }, dstData);
+assert.equal(find(weatherContent, "day-date")[0].textContent, "29 бер.");
+assert.equal(find(weatherContent, "day-date")[1].textContent, "30 бер.");
 const errorStart = app.indexOf("function showForecastError(");
 const errorEnd = app.indexOf("\nfunction weatherInfo(", errorStart);
 assert.notEqual(errorStart, -1, "forecast errors have a dedicated display function");

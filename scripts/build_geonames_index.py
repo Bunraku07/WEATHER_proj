@@ -11,6 +11,17 @@ import zipfile
 from pathlib import Path
 
 INDEX_FIELDS = ["id", "latitude", "longitude", "country_code", "admin1", "timezone", "en", "uk"]
+# GeoNames has no Ukrainian aliases for these Polish regions; keep the app's
+# two-language place labels complete for Poland when rebuilding its index.
+UKRAINIAN_REGION_FALLBACKS = {
+    "PL.73": "Куявсько-Поморське воєводство",
+    "PL.78": "Мазовецьке воєводство",
+    "PL.79": "Опольське воєводство",
+    "PL.81": "Підляське воєводство",
+    "PL.82": "Поморське воєводство",
+    "PL.83": "Сілезьке воєводство",
+    "PL.84": "Свентокшиське воєводство",
+}
 
 
 def language_bucket(code):
@@ -107,6 +118,9 @@ def build_index(cities_zip, alternate_names_zip, admin1_path):
         }
         for code, region in regions.items()
     }
+    for code, name in UKRAINIAN_REGION_FALLBACKS.items():
+        if code in localized_regions and not localized_regions[code]["uk"]:
+            localized_regions[code]["uk"] = [name]
     records = []
     for geoname_id, city in cities.items():
         names = {

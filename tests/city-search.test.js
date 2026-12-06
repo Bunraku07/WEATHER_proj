@@ -28,7 +28,7 @@ assert.deepEqual(findCityMatches(punctuationEntries, "Кам'янець-Поді
 const dataset = JSON.parse(fs.readFileSync("data/cities-en-uk.json", "utf8"));
 const field = Object.fromEntries(dataset.fields.map((name, index) => [name, index]));
 const cityIndex = dataset.cities.map((row) => ({
-  city: { id: row[field.id] },
+  city: { id: row[field.id], country_code: row[field.country_code], admin1: dataset.regions[row[field.admin1]] },
   names: [...row[field.en], ...row[field.uk]].map(normalizeCitySearchText)
 }));
 assert.deepEqual(findCityMatches(cityIndex, "Кам'янець-Подільський").map((item) => item.id), ["geonames:706950"]);
@@ -40,6 +40,14 @@ assert.equal(regionNames.en[0], "Khmelnytskyi Oblast");
 const kamiankaRow = dataset.cities.find((row) => row[field.id] === "geonames:707027");
 assert.equal(localizedName({ en: kamiankaRow[field.en], uk: kamiankaRow[field.uk] }, "uk"), "Кам’янка-Бузька");
 assert.equal(localizedName(dataset.regions[kamiankaRow[field.admin1]], "uk"), "Львівська Область");
+const zywiecRow = dataset.cities.find((row) => row[field.id] === "geonames:3079855");
+assert.equal(localizedName({ en: zywiecRow[field.en], uk: zywiecRow[field.uk] }, "uk"), "Живець");
+assert.equal(localizedName(dataset.regions[zywiecRow[field.admin1]], "uk"), "Сілезьке воєводство");
+assert.equal(localizedName(dataset.regions[zywiecRow[field.admin1]], "en"), "Silesia");
+assert.equal(zywiecRow[field.country_code], "PL");
+const cambridges = findCityMatches(cityIndex, "Cambridge", 20);
+assert(cambridges.length > 1, "duplicate city names remain selectable by location");
+assert(cambridges.every((city) => city.country_code && city.admin1), "duplicate results include country and region metadata");
 assert.equal(cityIndex.some((item) => item.city.id === "geonames:13607662"), false);
 assert(findCityMatches(cityIndex, "Cambridge").some((city) => city.id === "geonames:2653941"));
 console.log("city-search checks passed");
