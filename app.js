@@ -7,7 +7,7 @@ const dailyFields = "weather_code,temperature_2m_max,temperature_2m_min,precipit
 
 const text = {
   uk: {
-    documentTitle: "Погода поруч — прогноз для міст світу", brand: "Погода поруч", homeLabel: "Погода поруч — на початок сторінки",
+    documentTitle: "Atmo — прогноз погоди для міст світу", brand: "Atmo", homeLabel: "Atmo — на початок сторінки",
     topNote: "Прогноз для будь-якого міста", unitsLabel: "Одиниці температури", languageLabel: "Мова інтерфейсу",
     introEyebrow: "ПОГОДА СВІТУ", pageTitle: "Дізнайтеся, що за вікном",
     introCopy: "Знайдіть місто й перегляньте погоду зараз та на найближчі сім днів.",
@@ -40,7 +40,7 @@ const text = {
     attribution: "Дані погоди: Open-Meteo", cityAttribution: "Назви міст: GeoNames (CC BY 4.0)"
   },
   en: {
-    documentTitle: "Weather Nearby — city forecasts", brand: "Weather Nearby", homeLabel: "Weather Nearby — back to top",
+    documentTitle: "Atmo — city weather forecasts", brand: "Atmo", homeLabel: "Atmo — back to top",
     topNote: "Forecast for any city", unitsLabel: "Temperature units", languageLabel: "Interface language",
     introEyebrow: "WEATHER AROUND THE WORLD", pageTitle: "See what the weather is like",
     introCopy: "Find a city to see the weather now and for the next seven days.",
@@ -172,7 +172,7 @@ function appendText(parent, tag, className, value) {
 }
 
 function cityName(city) {
-  return city.names?.[language]?.[0] || city.names?.en?.[0] || city.names?.uk?.[0] || city.name;
+  return localizedName(city.names, language) || city.name;
 }
 
 function placeLabel(city) {
@@ -181,7 +181,7 @@ function placeLabel(city) {
     try { country = new Intl.DisplayNames([language], { type: "region" }).of(city.country_code) || city.country_code; }
     catch { country = city.country_code; }
   }
-  return [city.admin1, country].filter(Boolean).join(", ");
+  return [localizedName(city.admin1, language), country].filter(Boolean).join(", ");
 }
 
 async function getCitySearchEntries() {
@@ -194,7 +194,7 @@ async function getCitySearchEntries() {
       }
       return index.cities.map((row) => {
         const [id, latitude, longitude, country_code, admin1, timezone, en, uk] = row;
-        const city = { id, latitude, longitude, country_code, admin1, timezone, names: { en, uk } };
+        const city = { id, latitude, longitude, country_code, admin1: index.regions?.[admin1] || admin1, timezone, names: { en, uk } };
         if (!isCity(city) || !Array.isArray(en) || !Array.isArray(uk)) throw new Error("City index row is invalid");
         return {
           city,

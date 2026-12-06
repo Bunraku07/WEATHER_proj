@@ -47,10 +47,12 @@ class GeoNamesIndexTests(unittest.TestCase):
                 ["6", "999", "en", "Unmatched", "1", "0", "0", "0", "", ""],
                 ["7", "30", "en", "Small City", "1", "0", "0", "0", "", ""],
                 ["8", "40", "uk", "Cambridge", "0", "0", "1", "0", "", ""],
+                ["9", "123", "en", "Khmelnytskyi Oblast", "1", "0", "0", "0", "", ""],
+                ["10", "123", "uk", "Хмельницька область", "1", "0", "0", "0", "", ""],
             ]
             with zipfile.ZipFile(names_zip, "w") as archive:
                 archive.writestr("alternateNamesV2.txt", "\n".join("\t".join(row) for row in aliases))
-            admin_file.write_text("UA.32\tKyiv Oblast\tKyiv Oblast\t123\n", encoding="utf-8")
+            admin_file.write_text("UA.32\tKhmelnytskyi Oblast\tKhmelnytskyi Oblast\t123\n", encoding="utf-8")
 
             result = build_index(cities_zip, names_zip, admin_file)
 
@@ -64,7 +66,8 @@ class GeoNamesIndexTests(unittest.TestCase):
         kyiv = dict(zip(result["fields"], result["cities"][0]))
         self.assertEqual(kyiv["id"], "geonames:10")
         self.assertEqual((kyiv["en"], kyiv["uk"]), (["Kyiv", "Kiev"], ["Київ"]))
-        self.assertEqual(kyiv["admin1"], "Kyiv Oblast")
+        self.assertEqual(kyiv["admin1"], "UA.32")
+        self.assertEqual(result["regions"]["UA.32"], {"en": ["Khmelnytskyi Oblast"], "uk": ["Хмельницька область"]})
         self.assertEqual((kyiv["latitude"], kyiv["longitude"], kyiv["timezone"]), (50.45, 30.52, "Europe/Kyiv"))
         self.assertNotIn("geonames:40", [row[0] for row in result["cities"]])
 

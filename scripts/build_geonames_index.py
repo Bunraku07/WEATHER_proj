@@ -43,14 +43,15 @@ def _regions(path):
     result = {}
     with path.open(encoding="utf-8", newline="") as source:
         for row in csv.reader(source, delimiter="\t"):
-            if len(row) >= 2:
-                result[row[0]] = row[1]
+            if len(row) >= 4:
+                result[row[0]] = {"id": row[3], "en": {row[2]: False}, "uk": {}}
     return result
 
 
 def build_index(cities_zip, alternate_names_zip, admin1_path):
     regions = _regions(Path(admin1_path))
     cities = {}
+    region_ids = {region["id"]: region for region in regions.values()}
     source_cities = 0
     excluded_non_city_features = 0
     with zipfile.ZipFile(cities_zip) as archive:
@@ -77,7 +78,7 @@ def build_index(cities_zip, alternate_names_zip, admin1_path):
                     "latitude": latitude,
                     "longitude": longitude,
                     "country_code": row[8],
-                    "admin1": regions.get(f"{row[8]}.{row[10]}", ""),
+                    "admin1": f"{row[8]}.{row[10]}" if f"{row[8]}.{row[10]}" in regions else "",
                     "timezone": row[17] or "UTC",
                     "names": {"en": {}, "uk": {}},
                 }
@@ -86,13 +87,26 @@ def build_index(cities_zip, alternate_names_zip, admin1_path):
         member = _member(archive, "alternateNamesV2.txt")
         with archive.open(member) as source:
             for row in csv.reader(io.TextIOWrapper(source, encoding="utf-8", newline=""), delimiter="\t"):
-                if len(row) < 4 or row[1] not in cities or not row[3]:
+                if len(row) < 4 or not row[3]:
                     continue
                 language = language_bucket(row[2])
-                if language:
+                if not language:
+                    continue
+                if row[1] in cities:
                     aliases = cities[row[1]]["names"][language]
-                    aliases[row[3]] = aliases.get(row[3], False) or (len(row) > 4 and row[4] == "1")
+                elif row[1] in region_ids:
+                    aliases = region_ids[row[1]][language]
+                else:
+                    continue
+                aliases[row[3]] = aliases.get(row[3], False) or (len(row) > 4 and row[4] == "1")
 
+    localized_regions = {
+        code: {
+            language: sorted(region[language], key=lambda name: (not region[language][name], name.casefold(), name))
+            for language in ("en", "uk")
+        }
+        for code, region in regions.items()
+    }
     records = []
     for geoname_id, city in cities.items():
         names = {
@@ -123,6 +137,7 @@ def build_index(cities_zip, alternate_names_zip, admin1_path):
         "license": "CC BY 4.0",
         "sourceUrl": "https://www.geonames.org/",
         "fields": INDEX_FIELDS,
+        "regions": localized_regions,
         "stats": {
             "sourceCities": source_cities,
             "excludedNonCityFeatures": excluded_non_city_features,
