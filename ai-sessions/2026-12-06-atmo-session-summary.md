@@ -21,7 +21,7 @@
 ## Delivery and privacy
 
 - The final application and documentation changes were pushed to the public GitHub repository in several commits.
-- New commits use GitHub's privacy-protecting `noreply` author address. Older public commit metadata contained other author addresses, so the user authorized rewriting the history; a force-push is pending execution.
+- New commits use GitHub's privacy-protecting `noreply` author address. The user authorized rewriting public history. All 11 commits were rewritten with file trees, order, messages, names, and dates preserved; author addresses were replaced, and the sanitized `main` was force-pushed. Copies, caches, or archives may retain old metadata.
 - This file contains no email addresses, credentials, private network addresses, or tokens.
 
 ## Still required for a complete session-evidence submission
