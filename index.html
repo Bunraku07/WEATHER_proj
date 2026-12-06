@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f7f2">
+    <meta name="description" content="Погода зараз і прогноз на сім днів для міст світу.">
+    <title>Погода поруч — прогноз для міст світу</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#top" aria-label="Погода поруч — на початок сторінки">
+          <span class="brand-mark" aria-hidden="true">☀</span>
+          <span data-i18n="brand">Погода поруч</span>
+        </a>
+        <span class="local-note" data-i18n="topNote">Прогноз для будь-якого міста</span>
+        <div class="toolbar">
+          <div class="choice-group" role="group" aria-label="Одиниці температури" data-i18n-aria="unitsLabel">
+            <button class="choice-button" type="button" data-unit="C" aria-pressed="true">°C</button>
+            <button class="choice-button" type="button" data-unit="F" aria-pressed="false">°F</button>
+          </div>
+          <div class="choice-group" role="group" aria-label="Мова інтерфейсу" data-i18n-aria="languageLabel">
+            <button class="choice-button language-button" type="button" data-language="uk" aria-pressed="true">UA</button>
+            <button class="choice-button language-button" type="button" data-language="en" aria-pressed="false">EN</button>
+          </div>
+        </div>
+      </header>
+
+      <main id="top">
+        <section class="intro" aria-labelledby="page-title">
+          <p class="eyebrow" data-i18n="introEyebrow">ПОГОДА СВІТУ</p>
+          <h1 id="page-title" data-i18n="pageTitle">Дізнайтеся, що за вікном</h1>
+          <p class="intro-copy" data-i18n="introCopy">Знайдіть місто й перегляньте погоду зараз та на найближчі сім днів.</p>
+          <div class="search-area">
+          <form id="search-form" class="search-form" role="search">
+            <label class="visually-hidden" for="city-query" data-i18n="searchLabel">Назва міста українською або англійською</label>
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input id="city-query" name="city" type="search" autocomplete="off" placeholder="Наприклад, Київ або London" data-i18n-placeholder="searchPlaceholder" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-results">
+            <button id="search-button" class="button button-primary" type="submit" data-i18n="searchButton">Знайти місто</button>
+          </form>
+          <ul id="search-results" class="result-list" role="listbox" aria-label="Результати пошуку" data-i18n-aria="searchResults" hidden></ul>
+          </div>
+          <p id="search-status" class="feedback" role="status" aria-live="polite"></p>
+        </section>
+
+        <div class="content-grid">
+          <aside class="favorites-panel" aria-labelledby="favorites-title">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow" data-i18n="favoritesEyebrow">ВАШІ МІСЦЯ</p>
+                <h2 id="favorites-title" data-i18n="favoritesTitle">Обрані міста</h2>
+              </div>
+              <span id="favorite-count" class="count-pill">0</span>
+            </div>
+            <p id="favorites-empty" class="muted small-copy" data-i18n="favoritesEmpty">Додайте місто, щоб швидко повернутися до його прогнозу.</p>
+            <ul id="favorites-list" class="favorites-list" aria-label="Збережені міста" data-i18n-aria="savedCities"></ul>
+            <p class="storage-note" data-i18n="storageNote">Список збережено лише в цьому браузері.</p>
+          </aside>
+
+          <section id="weather-panel" class="weather-panel" aria-label="Прогноз погоди" data-i18n-aria="weatherLabel" aria-live="polite">
+            <div id="weather-empty" class="welcome-card">
+              <div class="weather-illustration" aria-hidden="true">☁️</div>
+              <h2 data-i18n="welcomeTitle">Оберіть місто</h2>
+              <p data-i18n="welcomeCopy">Скористайтеся пошуком вище або виберіть місто зі списку обраного.</p>
+            </div>
+            <div id="weather-content" hidden></div>
+          </section>
+        </div>
+      </main>
+
+      <footer class="footer">
+        <span data-i18n="footerUnits">Навчальний проєкт · Температура в °C · Вітер у км/год</span>
+        <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" data-i18n="attribution">Дані погоди: Open-Meteo</a>
+      </footer>
+    </div>
+  </body>
+</html>
